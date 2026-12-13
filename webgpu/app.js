@@ -23,6 +23,7 @@ let engine = null, model = null, modelText = '', ex = null;
 const cpu = new CpuPool();
 let values = [], axes = [0, 1];
 let result = null;                                // { box, bf: {nx, ny, rho}, md: {...}, stats }
+globalThis.sosdChart = { get result() { return result; } };   // read-only hook for checks from the console
 let busy = false, pending = false, generation = 0;
 
 function log(s) { $('log').textContent += s + '\n'; }
@@ -71,7 +72,7 @@ async function main() {
   $('bench').onclick = () => bench();
   $('mdIt').oninput = () => { $('mdItV').textContent = $('mdIt').value; schedule(); };
   if (!engine.hasF16 && $('f16')) { $('f16').disabled = true; $('f16').parentElement.title = 'this GPU / browser has no shader-f16'; }
-  for (const id of ['bfOn', 'mdOn', 'mdGrid', 'mdNb', 'S', 'p', 'm', 'f16', 'forcedOn']) if ($(id)) $(id).onchange = () => { updateEtas(); schedule(true, true); };
+  for (const id of ['bfOn', 'mdOn', 'mdGrid', 'mdNb', 'mdTol', 'mdSd', 'S', 'p', 'm', 'f16', 'forcedOn']) if ($(id)) $(id).onchange = () => { updateEtas(); schedule(true, true); };
   $('bfStart').onchange = () => { master = 'res'; updateEtas(); };
   $('fps').onchange = () => { master = 'fps'; updateEtas(); };
   $('mdPts').onchange = draw;
@@ -316,7 +317,8 @@ async function compute() {
       const nb = $('mdNb').value, it = +$('mdIt').value;
       const mdCancel = () => { if (cancel() || stale()) throw new Cancelled(); return false; };
       const onStage = (st, nc, part) => { if (!cancel()) { result = { ...res, md: part }; draw(); stats({ ...res, md: part }); } };
-      const common = { neighbour: nb, evalNeighbour: nb === 'end' ? evalCpu : evalBatch, cancel: mdCancel, onStage };
+      const common = { neighbour: nb, evalNeighbour: nb === 'end' ? evalCpu : evalBatch, cancel: mdCancel, onStage,
+                       tol: +$('mdTol').value, sdtol: +$('mdSd').value };
       const g = +$('mdGrid').value;
       if (g < 0 && res.bf) {
         // start from the brute-force grid: its sign-changing cells are the initial cells
@@ -550,6 +552,18 @@ function render(cx, w, h, sc, res, view, showPts = false, ink = null, muted = nu
     cx.stroke();
   }
   if (res.md) {
+    if (res.md.region && !res.bf) {
+      // stable region coloured from the MDBM points: every cell filled with its mean log10 ρ
+      const lut = colourLut();
+      for (const [x0, y0, x1, y1, a, b, c, d] of res.md.region) {
+        const v = (a + b + c + d) / 4;
+        const t = Math.min(LUT_N - 1, Math.max(0, Math.round((v / CR + 1) / 2 * (LUT_N - 1))));
+        const u = lut[isFinite(t) ? t : 0];
+        cx.fillStyle = `rgb(${u & 255},${(u >> 8) & 255},${(u >> 16) & 255})`;
+        const px0 = X(x0), py1 = Y(y1);
+        cx.fillRect(px0, py1, X(x1) - px0 + 0.5, Y(y0) - py1 + 0.5);
+      }
+    }
     if (showPts) {
       const { points, rho } = res.md, s = 1.5 * sc;
       for (let k = 0; k < rho.length; k++) {

@@ -27,6 +27,14 @@ Two ways to get the chart (both can be on):
   whose corners change the sign of log ρ are split (iterations 0–6), plus a neighbour check:
   the ρ = 1 boundary at the resolution of (initial grid × 2^iterations) with a fraction of the
   evaluations. A lobe narrower than the initial grid spacing can be missed — refine the initial grid.
+  *Refinement: adaptive* (as in MultiDimensionalBisectionMethod.jl v1.2) halves a boundary cell only
+  while its estimated point error is above the tolerance (relative to the box width). *Region colour*
+  also keeps the stable cells and halves them while log₁₀ ρ varies over a cell by more than the given
+  value, and colours the stable region from the MDBM points (visible with the brute force off).
+  On the damped Mathieu example (16 × 8 initial grid, Intel gen-9 iGPU) adaptive and uniform need about
+  the same evaluations for the same accuracy (tol 1e-3: 1715 points vs 1670 for 4 uniform iterations,
+  both 7e-5 median / 2e-3 p99 point error relative to the box against 8 uniform iterations):
+  this boundary is curved everywhere, so uniform stays the default.
 
 ### Speed (AMD Vega 8 iGPU of a Ryzen 7 5800H, Chrome, GPU time per ρ from timestamp queries, 256×128 grid)
 

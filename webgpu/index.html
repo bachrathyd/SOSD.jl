@@ -143,6 +143,20 @@
         <option value="end" selected>at the end, on the CPU (Float64, web workers)</option>
         <option value="every">after every iteration, on the GPU</option>
         <option value="off">off</option></select></label>
+      <div class="grid2">
+        <label class="row" title="uniform: every boundary cell is halved at every iteration; adaptive: only while the estimated point error is above the tolerance (relative to the box width), the iterations are then the maximal number of halvings"><span>refinement</span><select id="mdTol">
+          <option value="0" selected>uniform</option>
+          <option value="1e-2">adaptive, tol 1e-2</option>
+          <option value="3e-3">adaptive, tol 3e-3</option>
+          <option value="1e-3">adaptive, tol 1e-3</option>
+          <option value="3e-4">adaptive, tol 3e-4</option></select></label>
+        <label class="row" title="colour the stable region from the MDBM points: its cells are halved while log10 rho varies over their corners by more than this; drawn where no brute-force map is shown"><span>region colour</span><select id="mdSd">
+          <option value="0" selected>off (boundary only)</option>
+          <option value="0.5">Δlog₁₀ρ 0.5</option>
+          <option value="0.2">Δlog₁₀ρ 0.2</option>
+          <option value="0.1">Δlog₁₀ρ 0.1</option>
+          <option value="0.05">Δlog₁₀ρ 0.05</option></select></label>
+      </div>
       <label class="check" style="font-weight:400"><input type="checkbox" id="mdPts"> show MDBM evaluation points</label>
     </div>
     <div class="panel">
@@ -209,6 +223,14 @@
     MDBM boundary follow when the slider stops. Start resolution and frames per second set each other from the
     measured speed (default 15 fps). MDBM is drawn after every refinement step; its neighbour check runs at the end.
     The time limit stops a chart and keeps its last complete level.</p>
+  <p><b>Adaptive MDBM</b> (refinement: <i>adaptive</i>) halves a boundary cell only while its estimated point error
+    (the change of the cell's linear model against its parent's) is above the tolerance, relative to the box width — as
+    in MultiDimensionalBisectionMethod.jl v1.2. Straight boundary parts stop early, curved ones and lobe tips are refined
+    further. Use a tolerance of 1e-3 or below: looser ones can lose thin lobe branches.
+    <b>Region colour</b> keeps the cells of the stable region too and halves them while log₁₀ ρ varies over the cell by more
+    than the given value; the stable region is then coloured from the MDBM points alone (switch off the brute force to
+    see it). It refines where ρ changes fast, but where ρ varies over the whole region it costs about as many points as
+    a grid of the same accuracy.</p>
   <p>MDBM can start from the brute-force grid (initial grid: <i>from the brute-force grid</i>): its sign-changing cells
     are refined further. With an MDBM boundary the (coarser) grid boundary is not drawn.</p>
   <h3>Forced response</h3>
